@@ -2,6 +2,21 @@
 
 <!-- version list -->
 
+## v0.7.3 (2026-12-05)
+
+### Bug Fixes
+
+- Describe the bundled default configuration in a docstring
+  ([#57](https://github.com/sv-vibe/report-generator/pull/57),
+  [`351de00`](https://github.com/sv-vibe/report-generator/commit/351de00438b19d0552862fc5cb26008d1d888535))
+
+### Documentation
+
+- Describe the deploy-key release flow in the README
+  ([#56](https://github.com/sv-vibe/report-generator/pull/56),
+  [`ff6ba4d`](https://github.com/sv-vibe/report-generator/commit/ff6ba4d59a07c3bb9b4aadb19cae73a0d702af4c))
+
+
 ## v0.7.2 (2026-12-05)
 
 ### Bug Fixes
