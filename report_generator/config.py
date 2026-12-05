@@ -125,7 +125,7 @@ class Config:
 
     @classmethod
     def default(cls) -> 'Config':
-        """Load the bundled default config.yaml."""
+        """Load the bundled default configuration (app constants plus default settings)."""
         return cls.load()
 
     @classmethod
