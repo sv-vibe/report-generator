@@ -65,7 +65,7 @@ packages = ["report_generator"]
 include = ["report_generator/configs/*.yaml"]
 
 # Without an explicit list hatchling sweeps every file that git does not ignore, so tests,
-# fixtures, docs, scripts and uv.lock would ship inside every sdist. The leading slash
+# fixtures, docs and uv.lock would ship inside every sdist. The leading slash
 # anchors a pattern at the repository root; hatchling adds LICENSE itself.
 [tool.hatch.build.targets.sdist]
 include = [
@@ -117,9 +117,6 @@ max-complexity = 10
 # Scenario tests are long by design.
 "tests/**" = ["S101", "PLR2004", "SLF001", "ANN", "D", "INP001", "ARG001", "PLC0415",
               "S314", "S404", "S603", "S607", "T201", "C901", "PLR0912", "PLR0915"]
-# Release tooling runs git and semantic-release from PATH and prints the outcome.
-"scripts/**" = ["T201", "S404", "S603", "S607", "INP001",
-                "C901"]  # TEMPORARY
 "create_test_data.py" = ["T201", "S311",
                          "C901"]  # TEMPORARY
 # TEMPORARY ratchet: each entry leaves with the change that fixes its findings.
@@ -133,7 +130,7 @@ max-complexity = 10
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["report_generator", "scripts"]
+files = ["report_generator"]
 warn_unreachable = true
 # redundant-expr stays off: it flags the runtime guards for untyped input, which are contract.
 enable_error_code = ["ignore-without-code", "truthy-bool", "possibly-undefined",
@@ -173,8 +170,12 @@ allow_zero_version = true
 major_on_zero = false
 commit_author = "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
 commit_message = "chore(release): {version}"
-# Keep the root package version in uv.lock equal to project.version.
-build_command = "python scripts/release_lock.py"
+# Runs after the version is written to pyproject.toml and before the release commit:
+# the root package version in uv.lock follows it. The wheel is built by pypi.yml.
+build_command = """
+    uv lock --upgrade-package "$PACKAGE_NAME"
+    git add uv.lock
+"""
 
 [tool.semantic_release.commit_parser_options]
 # Branch commit headers listed in a squash body add no changelog entries or bumps.
