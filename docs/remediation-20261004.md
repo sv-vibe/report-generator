@@ -1,5 +1,7 @@
 # Report generator remediation — 2026-10-04
 
+> Historical record. The following work and verification belong to the dated extraction or review. For current guidance see [current decisions](adr/README.md) · [replacement plan](plans/current-state.md).
+
 Scope: all 25 findings from the source review of revision
 `2172d3945723233b087b1375c2c821d020462f00`. This document records the accepted
 contracts, implementation and focused verification without depending on an unpublished

@@ -71,7 +71,7 @@ formulas, merged cells, tables, validation, charts, filters, frozen panes, style
 page breaks and repeated print headings. The original package must remain authenticated
 before schema recovery or reannotation can use its embedded historical metric cells.
 
-See [the architecture record](architecture.json), [the ordered plan](plan.md), and
+See [the current decisions](../../adr/README.md), [the maintenance plan](../current-state.md), and
 [dated verification evidence](evidence-20261012.md).
 
 ### Literal evaluation tables
@@ -161,10 +161,7 @@ the actual class as text in every one of them.
 
 The historical alias, population and identity edits preserve the statistical
 cell's formula type. Its stored value in data-only mode is missing. The new
-cell reads as `=part` in both modes. Keep the existing consumer fixture and
-dependency pin until the literal-label correction is reviewed explicitly.
-The consumer can then update the five affected type expectations and check
-the remaining cells and layout against their original observations. Recovery
+cell reads as `=part` in both modes. The five cells above identify the type change a consumer can check when comparing historical and structured outputs. Recovery
 of an existing annotated workbook continues to return its original bytes.
 
 `staged_outputs(paths, *, inputs=(), overwrite=False)` yields a tuple of temporary
