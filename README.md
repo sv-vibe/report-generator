@@ -310,4 +310,4 @@ with staged_outputs(outputs, inputs=['model_new.xlsx', 'model_prod.xlsx']) as st
 Контракт таблиц, CSV, популяций и восстановления исходных книг приведён в
 [справочнике API](docs/plans/shared-extraction/api.md).
 
-Контракты и порядок внедрения описаны в [плане извлечения](docs/plans/shared-extraction/plan.md).
+[Архитектурные решения](docs/adr/README.md) и [план сопровождения и проверки](docs/plans/current-state.md).

@@ -1,5 +1,7 @@
 # Shared report extraction
 
+> Superseded plan. The checklist below records the original extraction work. Its successors are the [current decisions](../../adr/README.md) · [replacement plan](../current-state.md).
+
 The legacy file-reader, constructor, configuration and CLI contracts remain unchanged. The additive `report_generator.v2` API accepts validated tables with exact lexical class labels and explicit presentation options. Both entry points share calculators and table rendering; legacy output retains coverage columns while v2 can render counts directly below each table. Generic OOXML operations know metadata location/envelope and supplied text, never application identity schemas. Statistical comparison rendering consumes precomputed result columns without computing statistics.
 
 ## Architecture
