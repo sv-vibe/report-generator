@@ -24,11 +24,18 @@ class MetricsReader:
         self.sheet_name = sheet_name
 
     def read(self) -> pd.DataFrame:
-        df = pd.read_excel(
-            self.file_path,
-            sheet_name=self.sheet_name,
-            header=0,
-        )
+        with pd.ExcelFile(self.file_path) as workbook:
+            try:
+                df = pd.read_excel(workbook, sheet_name=self.sheet_name)
+            except OverflowError as exc:
+                raise ValueError(
+                    f'Nonfinite numeric cell in workbook metrics or ID: {self.file_path}'
+                ) from exc
+            if 'ID' in df.columns:
+                # An ID is an Excel cell value, including literal text such as "001" or "NA".
+                df['ID'] = pd.read_excel(
+                    workbook, self.sheet_name, usecols=['ID'], dtype=object, keep_default_na=False
+                )['ID']
         # The first column has no header in source files → pandas names it
         # something like "Unnamed: 0"; rename it to a stable internal name.
         if len(df.columns) == 0:
