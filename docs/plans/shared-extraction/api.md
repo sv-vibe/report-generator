@@ -72,7 +72,7 @@ page breaks and repeated print headings. The original package must remain authen
 before schema recovery or reannotation can use its embedded historical metric cells.
 
 See [the current decisions](../../adr/README.md), [the maintenance plan](../current-state.md), and
-[dated verification evidence](evidence-20261012.md).
+[dated verification evidence](https://github.com/sv-vibe/report-generator/blob/d7ab8a15b7d4246b2475ae6463117824d93d5b98/docs/plans/shared-extraction/evidence-20261012.md).
 
 ### Literal evaluation tables
 

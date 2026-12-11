@@ -82,7 +82,7 @@
       "result": {
         "status": "passed",
         "exit_code": 0,
-        "evidence": "docs/plans/shared-extraction/evidence-20261012.md"
+        "evidence": "https://github.com/sv-vibe/report-generator/blob/d7ab8a15b7d4246b2475ae6463117824d93d5b98/docs/plans/shared-extraction/evidence-20261012.md"
       }
     },
     {
@@ -93,7 +93,7 @@
       "result": {
         "status": "passed",
         "exit_code": 0,
-        "evidence": "docs/plans/shared-extraction/evidence-20261012.md"
+        "evidence": "https://github.com/sv-vibe/report-generator/blob/d7ab8a15b7d4246b2475ae6463117824d93d5b98/docs/plans/shared-extraction/evidence-20261012.md"
       }
     },
     {
@@ -104,7 +104,7 @@
       "result": {
         "status": "passed",
         "exit_code": 0,
-        "evidence": "docs/plans/shared-extraction/evidence-20261012.md"
+        "evidence": "https://github.com/sv-vibe/report-generator/blob/d7ab8a15b7d4246b2475ae6463117824d93d5b98/docs/plans/shared-extraction/evidence-20261012.md"
       }
     },
     {
@@ -115,7 +115,7 @@
       "result": {
         "status": "passed",
         "exit_code": 0,
-        "evidence": "docs/plans/shared-extraction/evidence-20261012.md"
+        "evidence": "https://github.com/sv-vibe/report-generator/blob/d7ab8a15b7d4246b2475ae6463117824d93d5b98/docs/plans/shared-extraction/evidence-20261012.md"
       }
     }
   ],
@@ -123,7 +123,7 @@
   "review": {
     "status": "accepted",
     "reviewer": "Fresh native agent integrated_review (read-only; ship verdict)",
-    "evidence": "docs/plans/shared-extraction/evidence-20261012.md",
+    "evidence": "https://github.com/sv-vibe/report-generator/blob/d7ab8a15b7d4246b2475ae6463117824d93d5b98/docs/plans/shared-extraction/evidence-20261012.md",
     "reconciliation": "Parent inspected complete task-owned runtime, added tests/fixtures, modified configuration/docs and removed duplicate implementations against Git baselines. Application static-analysis/runtime/test/lockfile pre-existing edits excluded. Exact SDK ownership rules retained; all recorded checks passed; test/documentation scope and executable docs command reconciled."
   }
 }
