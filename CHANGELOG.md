@@ -2,6 +2,30 @@
 
 <!-- version list -->
 
+## v0.7.4 (2026-12-11)
+
+### Bug Fixes
+
+- Preserve workbook inputs, output paths and text IDs
+  ([#66](https://github.com/sv-vibe/report-generator/pull/66),
+  [`45576b4`](https://github.com/sv-vibe/report-generator/commit/45576b4734b2f7b0f59eb9ece6959b7ba161e08c))
+
+### Chores
+
+- **deps**: Bump pandas-stubs ([#54](https://github.com/sv-vibe/report-generator/pull/54),
+  [`4c7e7e3`](https://github.com/sv-vibe/report-generator/commit/4c7e7e33c77c8289c8db3de14fc30877668b2fc0))
+
+- **deps**: Bump the actions group with 3 updates
+  ([#53](https://github.com/sv-vibe/report-generator/pull/53),
+  [`d7ab8a1`](https://github.com/sv-vibe/report-generator/commit/d7ab8a15b7d4246b2475ae6463117824d93d5b98))
+
+### Documentation
+
+- Record current feature decisions and supersede earlier plans
+  ([#65](https://github.com/sv-vibe/report-generator/pull/65),
+  [`73e8e5f`](https://github.com/sv-vibe/report-generator/commit/73e8e5f179071c4fcd2bd7a8fc9dcc2d94d86efd))
+
+
 ## v0.7.3 (2026-12-05)
 
 ### Bug Fixes
