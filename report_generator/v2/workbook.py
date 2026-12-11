@@ -14,6 +14,7 @@ import unicodedata
 import weakref
 from collections.abc import Callable, Container, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Literal, cast
 from urllib.parse import urlsplit
@@ -186,12 +187,12 @@ class _ManifestBuilder(ET.TreeBuilder):
         raise ValueError('Workbook XML must not contain DTDs or entities')
 
 
-def _manifest(archive: ZipFile, names: list[str], path: str, tag: str) -> ET.Element:
+def _manifest(read: Callable[[str], bytes], names: list[str], path: str, tag: str) -> ET.Element:
     if names.count(path) != 1:
         raise ValueError(f'Workbook metadata requires exactly one {path}')
     parser = ET.XMLParser(target=_ManifestBuilder())  # noqa: S314 - the builder rejects DTDs
     try:
-        root = ET.fromstring(archive.read(path), parser=parser)  # noqa: S314 - DTDs rejected above
+        root = ET.fromstring(read(path), parser=parser)  # noqa: S314 - DTDs rejected above
     except ET.ParseError as error:
         raise ValueError(f'Invalid workbook XML in {path}') from error
     if root.tag != tag:
@@ -206,10 +207,9 @@ def _metadata_relationship_id(format: MetadataFormat, used: Container[str | None
     return identity_id
 
 
-def _has_metadata(archive: ZipFile, format: MetadataFormat) -> bool:
-    names = archive.namelist()
-    types = _manifest(archive, names, '[Content_Types].xml', f'{{{_C}}}Types')
-    root_rels = _manifest(archive, names, '_rels/.rels', f'{{{_P}}}Relationships')
+def _has_metadata(names: list[str], read: Callable[[str], bytes], format: MetadataFormat) -> bool:
+    types = _manifest(read, names, '[Content_Types].xml', f'{{{_C}}}Types')
+    root_rels = _manifest(read, names, '_rels/.rels', f'{{{_P}}}Relationships')
     part_name = '/' + format.path
 
     def targets_part(value: str) -> bool:
@@ -262,13 +262,15 @@ def read_metadata(
 ) -> ET.Element | None:
     """Read and authenticate caller metadata; validation precedes fingerprint comparison."""
     with ZipFile(io.BytesIO(content)) as archive:
-        if not _has_metadata(archive, format):
+        names = archive.namelist()
+        read = cache(archive.read)
+        if not _has_metadata(names, read, format):
             return None
         try:
-            root = _parse(archive.read(format.path))
+            root = _parse(read(format.path))
         except ET.ParseError as error:
             raise ValueError(f'Invalid workbook XML in {format.path}') from error
-        parts = {name: archive.read(name) for name in archive.namelist()}
+        parts = {name: read(name) for name in names}
     if (
         root.tag != f'{{{format.namespace}}}{format.root_name}'
         or root.get('version') != format.version
