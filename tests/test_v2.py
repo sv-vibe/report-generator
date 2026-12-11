@@ -383,3 +383,29 @@ def test_explicit_count_title_and_labels_are_literal(tmp_path):
         assert cells['=literal'].data_type == 's'
         assert cells['=custom-valid-class-count'].data_type == 's'
     workbook.close()
+
+
+def test_excel_id_cell_values_preserved_and_true_duplicates_rejected(tmp_path):
+    source = tmp_path / 'metrics.xlsx'
+    rows = frame(['cat', 'dog', 'bird', 'fox'], [0.8] * 4)
+    ids = ['001', '1', 'NA', 1]
+    rows['ID'] = ids
+    rows.to_excel(source, index=False)
+    assert MetricsReader(source).read()['ID'].tolist() == ids
+    assert read_metrics_table(source).frame['ID'].tolist() == ids
+    output = tmp_path / 'report.xlsx'
+    config = Config.default()
+    LegacyDev(MetricsReader(source), MetricsReader(source), config).build(output)
+    workbook = load_workbook(output)
+    sheet = workbook[config.sheet_names.model1]
+    col = next(cell.column for cell in sheet[2] if cell.value == 'ID')
+    class_col = next(cell.column for cell in sheet[2] if cell.value == 'Класс')
+    exported = {sheet.cell(row, class_col).value: sheet.cell(row, col).value for row in range(3, 7)}
+    assert exported == dict(zip(rows['Класс'], ids, strict=True))
+    workbook.close()
+    rows.loc[1, 'ID'] = '001'
+    rows.to_excel(source, index=False)
+    with pytest.raises(ValueError, match='ID'):
+        MetricsReader(source).read()
+    with pytest.raises(ValueError, match='ID'):
+        read_metrics_table(source)

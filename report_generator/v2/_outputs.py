@@ -97,6 +97,8 @@ def staged_outputs(
             for part in target.parts[:-1]
         ):
             raise ValueError('Run workbook writers in separate scratch space before staging')
+        if any(parent in targets for parent in target.parents):
+            raise ValueError(f'Output paths must not be nested: {target}')
         if any(_aliases(target, source) for source in sources):
             raise ValueError(f'Output must not alias an input workbook: {target}')
         if any(_aliases(target, other) for other in targets[:index]):
