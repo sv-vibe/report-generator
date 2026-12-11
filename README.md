@@ -46,19 +46,24 @@ python -m report_generator.cli dev model_new.xlsx model_prod.xlsx out.xlsx
 ```bash
 unset UV_PROJECT_ENVIRONMENT
 uv sync --locked
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-uv run --locked mypy
-uv run --locked pytest --cov
-uv run --locked python tests/check_shared_docs.py
 ```
 
-После изменения `README.md`, таблиц упаковки в `pyproject.toml` или `scripts/check_wheel.sh`
-запустите `bash scripts/check_wheel.sh`. Тот же скрипт выполняется при выпуске перед загрузкой
-на PyPI, и если он упадёт, эта версия на PyPI не попадёт.
+Все проверки описаны в `prek.toml`, git запускает их через хуки [prek](https://prek.j178.dev)
+(`uv tool install prek`):
+
+- при коммите: исправление пробелов и концов файлов, `ruff check --fix`, `ruff format`,
+  `uv lock --check` и `mypy`; исправленные файлы хук сам добавляет в индекс;
+- `commit-msg`: заголовок коммита в формате Conventional Commits;
+- при отправке (`git push`): те же проверки без исправлений, `pytest --cov` и проверка, что в
+  рабочем каталоге нет незакоммиченных и неотслеживаемых файлов.
+
+```bash
+prek run --all-files                     # применить все исправления и проверки коммита
+prek run --stage pre-push --all-files    # все проверки и тесты, без изменения файлов
+```
 
 GitHub Actions не запускает эти проверки для pull request: CI на pull request нет, поэтому
-выполняйте их локально до слияния. Общий порог покрытия строк и веток (`fail_under`) задан в
+их выполняют хуки до отправки. Общий порог покрытия строк и веток (`fail_under`) задан в
 `pyproject.toml` и проверяется командой `uv run --locked pytest --cov`. Ветка `main` защищена
 ruleset: изменения попадают в неё только через pull request. Dependabot раз в неделю открывает
 pull request с обновлениями зависимостей и GitHub Actions с префиксом `chore(deps)`.
@@ -73,9 +78,11 @@ pull request с обновлениями зависимостей и GitHub Acti
 в теле, не учитываются. Абзац `BREAKING CHANGE:` в любом месте тела делает выпуск несовместимым,
 поэтому перед слиянием pull request из стека его ветку нужно перебазировать на `main`. Тесты в
 выпуске не запускаются: `release.yml` берёт текущую вершину `main` и запускает
-`python scripts/release.py` (semantic-release). При выпуске workflow обновляет версию в
-`pyproject.toml`, `uv.lock` и `CHANGELOG.md` и отправляет коммит с аннотированным тегом одной
-операцией. Если с последнего тега были только изменения документации или CI, новый выпуск
+`semantic-release version`. При выпуске workflow обновляет версию в
+`pyproject.toml`, `uv.lock` и `CHANGELOG.md` и отправляет коммит и аннотированный тег. Если
+коммит выпуска дошёл до `main`, а тег нет, отправьте тег вручную:
+`git tag -a vX.Y.Z -m vX.Y.Z <коммит выпуска>` и `git push origin vX.Y.Z`.
+Если с последнего тега были только изменения документации или CI, новый выпуск
 пропускается. Конкретный выпуск ставится как `pip install digital-report-generator==X.Y.Z`.
 
 Каждый выпуск загружает на PyPI workflow `pypi.yml`; токен PyPI нигде не хранится, загрузка идёт
@@ -84,7 +91,7 @@ pull request с обновлениями зависимостей и GitHub Acti
 нового тега, а коммит выпуска повторно запускает `release.yml`, и тот останавливается на коммите
 `chore(release): `. Окружение `pypi` должно разрешать ветку `main` и теги `v*`.
 `pypi.yml` принимает только тег коммита `chore(release): X.Y.Z` из `main`, собирает wheel и
-sdist, проверяет их командами `twine check --strict` и `scripts/check_wheel.sh`, и только затем
+sdist, проверяет их командой `twine check --strict`, и только затем
 отдельное задание без кода репозитория загружает файлы.
 
 ### Если загрузка на PyPI не прошла

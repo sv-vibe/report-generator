@@ -41,13 +41,15 @@ jobs:
             'chore(release): '*) echo 'released=true' >> "$GITHUB_OUTPUT" ;;
             *) echo 'released=false' >> "$GITHUB_OUTPUT" ;;
           esac
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      # uv runs semantic-release and updates uv.lock in the build command.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.tip.outputs.released == 'false'
         with:
+          version: '0.11.32'
           python-version: '3.12'
-      - name: Install release tooling
+          enable-cache: false
+      # Writes the version, uv.lock and CHANGELOG.md, commits, tags and pushes both.
+      # It does nothing when no commit since the last tag calls for a version.
+      - name: Release with Python Semantic Release
         if: steps.tip.outputs.released == 'false'
-        run: python -m pip install 'python-semantic-release==10.7.0'
-      - name: Version, changelog and tag
-        if: steps.tip.outputs.released == 'false'
-        run: python scripts/release.py
+        run: uv run --isolated --no-project --python 3.12 --with 'python-semantic-release==10.7.0' semantic-release version --no-vcs-release
