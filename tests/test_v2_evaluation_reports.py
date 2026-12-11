@@ -571,3 +571,19 @@ def test_count_retry_preserves_existing_worksheet_annotations(tmp_path):
             assert sheet.sheet_properties.tabColor.rgb == '00FF0000'
     finally:
         book.close()
+
+
+@pytest.mark.parametrize('overwrite', [True, False])
+@pytest.mark.parametrize('reverse', [True, False])
+def test_nested_destinations_rejected_before_directory_creation(tmp_path, overwrite, reverse):
+    outer = tmp_path / 'dev.xlsx'
+    inner = outer / 'business.xlsx'
+    paths = [inner, outer] if reverse else [outer, inner]
+    with pytest.raises(ValueError, match='nested'), v2.staged_outputs(paths, overwrite=overwrite):
+        pytest.fail('Nested outputs were accepted')
+    assert list(tmp_path.iterdir()) == []
+    sibling = tmp_path / 'business.xlsx'
+    with v2.staged_outputs([outer, sibling], overwrite=overwrite) as stages:
+        for stage in stages:
+            stage.write_bytes(b'report')
+    assert outer.read_bytes() == sibling.read_bytes() == b'report'

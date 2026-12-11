@@ -77,13 +77,18 @@ def read_metrics_table(
         # round a fractional text count into an integer. Retain the usual metric
         # dtypes wherever the inferred training evidence has the same meaning.
         train_columns = _training_columns(frame)
+        lexical_columns = [frame.columns[0], *train_columns]
+        if 'ID' in frame:
+            lexical_columns.append('ID')
         lexical = pd.read_excel(
             workbook,
             sheet_name,
-            usecols=[0, *(frame.columns.get_loc(column) for column in train_columns)],
+            usecols=lexical_columns,
             dtype=object,
             keep_default_na=False,
         )
+        if 'ID' in frame:
+            frame['ID'] = lexical['ID']
         labels = lexical.iloc[:, 0]
         for column in train_columns:
             raw = lexical[column]

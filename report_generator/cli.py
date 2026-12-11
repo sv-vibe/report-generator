@@ -97,10 +97,19 @@ def _shared_options[F: Callable[..., Any]](f: F) -> F:
 def cli(ctx: click.Context, config_path: Path | None) -> None:
     """Report generator: build Excel reports from two metrics files."""
     ctx.ensure_object(dict)
+    ctx.obj['config_path'] = config_path
     try:
         ctx.obj['config'] = Config.load(config_path)
     except (ValueError, OSError, yaml.YAMLError) as exc:
         raise click.ClickException(f'Invalid configuration: {exc}') from exc
+
+
+def _config_for_output(ctx: click.Context, output: Path) -> Config:
+    config_path: Path | None = ctx.obj['config_path']
+    if config_path is not None and output.exists() and output.samefile(config_path):
+        raise click.ClickException(f'Output must not alias the input configuration: {output}')
+    config: Config = ctx.obj['config']
+    return config
 
 
 @cli.command('dev')
@@ -116,7 +125,7 @@ def dev_cmd(
     force: bool,
 ) -> None:
     """Build a 4-sheet developer report (metrics + comparison + excluded classes)."""
-    config: Config = ctx.obj['config']
+    config = _config_for_output(ctx, output)
     try:
         reader1 = MetricsReader(model1, sheet_name=_coerce_sheet(sheet1))
         reader2 = MetricsReader(model2, sheet_name=_coerce_sheet(sheet2))
@@ -138,7 +147,7 @@ def business_cmd(
     force: bool,
 ) -> None:
     """Build a business-oriented report."""
-    config: Config = ctx.obj['config']
+    config = _config_for_output(ctx, output)
     try:
         reader1 = MetricsReader(model1, sheet_name=_coerce_sheet(sheet1))
         reader2 = MetricsReader(model2, sheet_name=_coerce_sheet(sheet2))
