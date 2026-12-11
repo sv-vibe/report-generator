@@ -436,6 +436,17 @@ def test_numeric_sheet_name_and_custom_verdict(tmp_path, mode):
 @pytest.mark.parametrize('ids', [[None], [' '], [True], [math.inf]])
 def test_invalid_ids(tmp_path, ids):
     path = inputs(tmp_path, ID=ids)[0]
+    if ids == [math.inf]:
+        # pandas exports infinity as the text ID "inf". Use a numeric Excel cell
+        # whose exponent overflows the numeric reader for this validation case.
+        workbook = load_workbook(path)
+        sheet = workbook.active
+        column = next(cell.column for cell in sheet[1] if cell.value == 'ID')
+        cell = sheet.cell(2, column)
+        cell.value = '1e309'
+        cell.data_type = 'n'
+        workbook.save(path)
+        workbook.close()
     with pytest.raises(ValueError, match='ID'):
         MetricsReader(path).read()
 
@@ -591,3 +602,28 @@ def test_deprecated_exclude_unmatched_keeps_common_classes_and_lists_the_rest():
         {'Класс': 'added', 'Число примеров': 7, 'Причина': 'Только в новой модели'},
         {'Класс': 'removed', 'Число примеров': 9, 'Причина': 'Только в прод модели'},
     ]
+
+
+@pytest.mark.parametrize('command', ['dev', 'business'])
+def test_cli_force_preserves_config_and_its_aliases(tmp_path, command):
+    model1, model2 = inputs(tmp_path)
+    config_path = tmp_path / 'settings.yaml'
+    original = b'{}\n'
+    config_path.write_bytes(original)
+    hardlink = tmp_path / 'hardlink.xlsx'
+    hardlink.hardlink_to(config_path)
+    symlink = tmp_path / 'symlink.xlsx'
+    symlink.symlink_to(config_path)
+    args = ['--config', str(config_path), command, '--force', str(model1), str(model2)]
+    runner = CliRunner()
+    for dest in (config_path, hardlink, symlink):
+        result = runner.invoke(cli, [*args, str(dest)])
+        assert result.exit_code != 0
+        assert 'input configuration' in result.output
+        assert config_path.read_bytes() == original
+    dest = tmp_path / 'report.xlsx'
+    dest.write_bytes(b'old report')
+    result = runner.invoke(cli, [*args, str(dest)])
+    assert result.exit_code == 0, result.output
+    workbook = load_workbook(dest)
+    workbook.close()
