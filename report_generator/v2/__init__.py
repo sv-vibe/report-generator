@@ -1,4 +1,4 @@
-"""Additive structured reporting API; legacy modules remain supported unchanged."""
+"""Structured reporting over prepared tables with explicit layout selection."""
 
 from report_generator.core.counts import training_count
 from report_generator.v2._outputs import staged_outputs

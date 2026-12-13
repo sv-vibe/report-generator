@@ -318,3 +318,15 @@ with staged_outputs(outputs, inputs=['model_new.xlsx', 'model_prod.xlsx']) as st
 [справочнике API](docs/plans/shared-extraction/api.md).
 
 [Архитектурные решения](docs/adr/README.md) и [план сопровождения и проверки](docs/plans/current-state.md).
+
+## Переход с 0.7.x
+
+Вместо `compact_report_counts` задайте `PresentationOptions(counts='below_table')`
+при создании отчёта через `report_generator.v2.DevReportBuilder`. Менять готовую
+книгу больше не требуется.
+
+Функция `core.calculator.exclude_unmatched` удалена. При построении отчёта
+передавайте обе таблицы целиком. Для классов без пары отчёт покажет
+пропуски и причину исключения. Если для отдельного расчёта нужны только
+общие классы, выберите пересечение значений столбца `Класс` в двух таблицах
+до расчёта. Это изменит состав классов для средних по каждой модели.
