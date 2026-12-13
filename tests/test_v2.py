@@ -402,3 +402,25 @@ def test_table_builders_are_independent_of_file_builders():
 
     for builder in (DevReportBuilder, BusinessReportBuilder):
         assert not issubclass(builder, BaseReportBuilder)
+
+
+def test_integral_ids_keep_their_excel_format_when_a_peer_class_is_missing(tmp_path):
+    tables = []
+    for name, labels in [('new', ['cat', 'dog']), ('prod', ['cat', 'fox'])]:
+        path = tmp_path / f'{name}.xlsx'
+        rows = frame(labels, [0.8, 0.6])
+        rows.insert(1, 'ID', [10, 11])
+        rows.to_excel(path, index=False)
+        tables.append(read_metrics_table(path))
+    config = Config.default()
+    out = tmp_path / 'report.xlsx'
+    DevReportBuilder(*tables, config, presentation=PresentationOptions(counts='below_table')).build(
+        out
+    )
+    book = load_workbook(out)
+    try:
+        for title in (config.sheet_names.model1, config.sheet_names.model2):
+            assert book[title]['B3'].value == 10
+            assert book[title]['B3'].number_format == '0'
+    finally:
+        book.close()
