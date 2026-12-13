@@ -139,10 +139,10 @@ def test_partial_columns_missing_and_per_model_identity(tmp_path, builder):
         data.to_excel(path, index=False)
     output = tmp_path / 'out.xlsx'
     instance = builder(*(MetricsReader(path) for path in paths), config)
-    eligible1, eligible2, _ = instance._prepare(new, prod)
+    eligible1, eligible2, _ = instance._renderer._prepare(new, prod)
     assert pd.isna(eligible1.loc[0, 'ap50'])
     assert eligible2['ap50'].isna().all()
-    differences = instance._cmp_calc.compute(eligible1, eligible2)
+    differences = instance._renderer._cmp_calc.compute(eligible1, eligible2)
     assert differences['ap50'].isna().all()
     instance.build(output)
     wb = load_workbook(output)

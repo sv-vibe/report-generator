@@ -17,7 +17,6 @@ from report_generator.core.calculator import (
     ClassFilter,
     ComparisonCalculator,
     MeanRowCalculator,
-    exclude_unmatched,
 )
 from report_generator.core.reader import MetricsReader
 from report_generator.reports.business import utils
@@ -589,19 +588,6 @@ def test_custom_business_error_alias_saved_red(tmp_path):
     assert ws.cell(3, column).fill.fgColor.rgb.endswith(config.colors.negative)
     quality = next(c.column for c in ws[2] if c.value == 'custom_quality')
     assert ws.cell(3, quality).fill.fgColor.rgb.endswith(config.colors.positive)
-
-
-def test_deprecated_exclude_unmatched_keeps_common_classes_and_lists_the_rest():
-    new = pd.DataFrame({'Класс': ['shared', 'added'], 'Количество примеров train': [30, 7]})
-    prod = pd.DataFrame({'Класс': ['removed', 'shared'], 'Количество примеров train': [9, 30]})
-    with pytest.warns(DeprecationWarning, match='exclude_unmatched is deprecated'):
-        new_common, prod_common, excluded = exclude_unmatched(new, prod)
-    assert new_common['Класс'].tolist() == ['shared']
-    assert prod_common['Класс'].tolist() == ['shared']
-    assert excluded.to_dict(orient='records') == [
-        {'Класс': 'added', 'Число примеров': 7, 'Причина': 'Только в новой модели'},
-        {'Класс': 'removed', 'Число примеров': 9, 'Причина': 'Только в прод модели'},
-    ]
 
 
 @pytest.mark.parametrize('command', ['dev', 'business'])

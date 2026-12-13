@@ -70,54 +70,6 @@ class ClassFilter:
         return included, excluded
 
 
-def exclude_unmatched(
-    df1: pd.DataFrame, df2: pd.DataFrame
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Remove classes absent from either model and return an excluded summary.
-
-    Returns (df1_common, df2_common, excluded_unmatched_df) where
-    excluded_unmatched_df has columns CLASS_COL, TRAIN_COUNT_DISPLAY_COL, REASON_COL.
-
-    Deprecated: the report builders keep unmatched classes as placeholder rows and
-    no longer call this function.
-    """
-    warnings.warn(
-        'exclude_unmatched is deprecated and will be removed in the next breaking release; '
-        'the report builders no longer exclude unmatched classes',
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    classes1 = set(df1[CLASS_COL])
-    classes2 = set(df2[CLASS_COL])
-    only_in_1 = classes1 - classes2
-    only_in_2 = classes2 - classes1
-
-    train_col1 = _find_train_col(df1)
-    train_col2 = _find_train_col(df2)
-
-    rows: list[dict[str, object]] = []
-    for cls in sorted(only_in_1):
-        row = df1.loc[df1[CLASS_COL] == cls].iloc[0]
-        count = row[train_col1] if train_col1 else None
-        rows.append(
-            {CLASS_COL: cls, TRAIN_COUNT_DISPLAY_COL: count, REASON_COL: 'Только в новой модели'}
-        )
-    for cls in sorted(only_in_2):
-        row = df2.loc[df2[CLASS_COL] == cls].iloc[0]
-        count = row[train_col2] if train_col2 else None
-        rows.append(
-            {CLASS_COL: cls, TRAIN_COUNT_DISPLAY_COL: count, REASON_COL: 'Только в прод модели'}
-        )
-
-    cols = [CLASS_COL, TRAIN_COUNT_DISPLAY_COL, REASON_COL]
-    excluded_unmatched = pd.DataFrame(rows, columns=cols)
-
-    common = classes1 & classes2
-    df1_common = df1[df1[CLASS_COL].isin(common)].reset_index(drop=True)
-    df2_common = df2[df2[CLASS_COL].isin(common)].reset_index(drop=True)
-    return df1_common, df2_common, excluded_unmatched
-
-
 class MeanRowCalculator:
     """Appends a 'Среднее' row to a DataFrame.
 
