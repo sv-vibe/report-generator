@@ -75,7 +75,7 @@ def _is_valid_class(val: object) -> bool:
         return False
     try:
         # Any cell value is accepted here; values pandas cannot test fall through.
-        if pd.isna(val):  # type: ignore[call-overload]
+        if pd.isna(val):
             return False
     except (TypeError, ValueError):
         pass

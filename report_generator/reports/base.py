@@ -27,36 +27,14 @@ def _active_sheet(workbook: Workbook) -> Worksheet:
     return sheet
 
 
-class BaseReportBuilder(ABC):
-    """Abstract base for Excel report builders.
+class TableRenderer(ABC):
+    """Compare two prepared tables without depending on an input reader."""
 
-    Subclasses must implement :meth:`build`.
-    """
-
-    def __init__(
-        self,
-        model1_reader: MetricsReader,
-        model2_reader: MetricsReader,
-        config: Config,
-    ) -> None:
-        self.model1_reader = model1_reader
-        self.model2_reader = model2_reader
+    def __init__(self, config: Config) -> None:
         self._config = config
         self._filter = ClassFilter(config)
         self._mean_calc = MeanRowCalculator(config)
         self._cmp_calc = ComparisonCalculator(config)
-
-    def _check_output(self, output_path: Path, overwrite: bool) -> None:
-        for reader in (self.model1_reader, self.model2_reader):
-            source = reader.file_path
-            if output_path.resolve() == source.resolve() or (
-                output_path.exists() and source.exists() and output_path.samefile(source)
-            ):
-                raise ValueError(f'Output must not alias an input workbook: {output_path}')
-        if output_path.exists() and not overwrite:
-            raise FileExistsError(
-                f'Output already exists: {output_path}; use --force to replace it'
-            )
 
     def _prepare(
         self, raw1: pd.DataFrame, raw2: pd.DataFrame
@@ -72,7 +50,7 @@ class BaseReportBuilder(ABC):
             train_col = _find_train_col(raw)
             train_reasons = dict(zip(train[CLASS_COL], train[REASON_COL], strict=True))
             peer_classes = set(peer[CLASS_COL])
-            for _, row in raw.iterrows():
+            for row in raw.to_dict(orient='records'):
                 cls = row[CLASS_COL]
                 if cls in common:
                     continue
@@ -136,6 +114,45 @@ class BaseReportBuilder(ABC):
 
     def _finish_metrics_sheet(self, sheet: Worksheet) -> None:
         """Compatibility hook for explicitly requested structured presentation."""
+
+    @abstractmethod
+    def render(
+        self,
+        output_path: Path,
+        df1_raw: pd.DataFrame,
+        df2_raw: pd.DataFrame,
+        name1: str,
+        name2: str,
+    ) -> None: ...
+
+
+class BaseReportBuilder(ABC):
+    """Abstract base for Excel report builders.
+
+    Subclasses must implement :meth:`build`.
+    """
+
+    def __init__(
+        self,
+        model1_reader: MetricsReader,
+        model2_reader: MetricsReader,
+        config: Config,
+    ) -> None:
+        self.model1_reader = model1_reader
+        self.model2_reader = model2_reader
+        self._config = config
+
+    def _check_output(self, output_path: Path, overwrite: bool) -> None:
+        for reader in (self.model1_reader, self.model2_reader):
+            source = reader.file_path
+            if output_path.resolve() == source.resolve() or (
+                output_path.exists() and source.exists() and output_path.samefile(source)
+            ):
+                raise ValueError(f'Output must not alias an input workbook: {output_path}')
+        if output_path.exists() and not overwrite:
+            raise FileExistsError(
+                f'Output already exists: {output_path}; use --force to replace it'
+            )
 
     @abstractmethod
     def build(self, output_path: str | Path, *, overwrite: bool = False) -> None: ...

@@ -27,9 +27,9 @@ def write_excluded_sheet(ws: Worksheet, excluded: pd.DataFrame, config: Config) 
         cell.fill = header_fill
         cell.alignment = center
 
-    for r, (_, row) in enumerate(excluded.iterrows(), 3):
+    for r, row in enumerate(excluded.itertuples(index=False, name=None), 3):
         for c_idx, col in enumerate(excluded.columns, 1):
-            val = row[col]
+            val = row[c_idx - 1]
             cell = ws.cell(r, c_idx, None if pd.isna(val) else excel_scalar(val))
             if isinstance(val, str):
                 cell.data_type = 's'
