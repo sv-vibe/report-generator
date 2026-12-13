@@ -2,6 +2,33 @@
 
 <!-- version list -->
 
+## v0.8.0 (2026-12-13)
+
+### Build System
+
+- Replace the release wrappers with prek hooks and direct semantic-release (#58)
+  ([#59](https://github.com/sv-vibe/report-generator/pull/59),
+  [`4ec9528`](https://github.com/sv-vibe/report-generator/commit/4ec95287c408d779cff05e6ea014025c0dc44c22))
+
+### Chores
+
+- **deps**: Bump the python group with 2 updates
+  ([#68](https://github.com/sv-vibe/report-generator/pull/68),
+  [`c377a46`](https://github.com/sv-vibe/report-generator/commit/c377a469412d4daca097b6b38a540bdbec3a8711))
+
+### Refactoring
+
+- Compose table renderers and retire deprecated helpers
+  ([#69](https://github.com/sv-vibe/report-generator/pull/69),
+  [`56a79e8`](https://github.com/sv-vibe/report-generator/commit/56a79e8439c81a3a609d13ced4fc2749df794c57))
+
+### Breaking Changes
+
+- Replace compact_report_counts with PresentationOptions(counts='below_table'). Use report
+  placeholders or an explicit class intersection instead of exclude_unmatched. Migration examples
+  are in docs/plans/shared-extraction/api.md.
+
+
 ## v0.7.4 (2026-12-11)
 
 ### Bug Fixes
