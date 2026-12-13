@@ -3,17 +3,18 @@
 from pathlib import Path
 from typing import override
 
+import pandas as pd
 from openpyxl import Workbook
 
 from report_generator.app_config import CLASS_COL
 from report_generator.config import Config
 from report_generator.core.reader import MetricsReader
 from report_generator.core.writer import ExcelSheetWriter, write_comparison_legend
-from report_generator.reports.base import BaseReportBuilder, _active_sheet
+from report_generator.reports.base import BaseReportBuilder, TableRenderer, _active_sheet
 from report_generator.reports.dev.utils import write_excluded_sheet
 
 
-class DevReportBuilder(BaseReportBuilder):
+class DevRenderer(TableRenderer):
     """Builds a four-sheet Excel developer report.
 
     Sheet 1 — model1 (fresh / candidate) metrics + 'Среднее' row.
@@ -24,24 +25,21 @@ class DevReportBuilder(BaseReportBuilder):
     All behaviour is controlled by *config*.
     """
 
-    def __init__(
-        self,
-        model1_reader: MetricsReader,
-        model2_reader: MetricsReader,
-        config: Config,
-    ) -> None:
-        super().__init__(model1_reader, model2_reader, config)
+    def __init__(self, config: Config) -> None:
+        super().__init__(config)
         self._sheet_writer = ExcelSheetWriter(config)
         self._diff_writer = ExcelSheetWriter.with_comparison_colors(config)
 
     @override
-    def build(self, output_path: str | Path, *, overwrite: bool = False) -> None:
-        output_path = Path(output_path)
-        self._check_output(output_path, overwrite)
+    def render(
+        self,
+        output_path: Path,
+        df1_raw: pd.DataFrame,
+        df2_raw: pd.DataFrame,
+        name1: str,
+        name2: str,
+    ) -> None:
         names = self._config.sheet_names
-
-        df1_raw = self.model1_reader.read()
-        df2_raw = self.model2_reader.read()
 
         # Assign global IDs before filtering so excluded classes leave gaps.
         for raw in (df1_raw, df2_raw):
@@ -67,13 +65,13 @@ class DevReportBuilder(BaseReportBuilder):
             self._sheet_writer,
             ws1,
             df1_with_mean,
-            sheet_title=f'Метрики новой модели — {self.model1_reader.file_path.name}',
+            sheet_title=f'Метрики новой модели — {name1}',
         )
         self._write_metrics(
             self._sheet_writer,
             ws2,
             df2_with_mean,
-            sheet_title=f'Метрики прод модели — {self.model2_reader.file_path.name}',
+            sheet_title=f'Метрики прод модели — {name2}',
         )
         last_row = self._write_metrics(
             self._diff_writer,
@@ -90,3 +88,26 @@ class DevReportBuilder(BaseReportBuilder):
         output_path.parent.mkdir(parents=True, exist_ok=True)
         wb.save(output_path)
         print(f'Dev report saved → {output_path}')
+
+
+class DevReportBuilder(BaseReportBuilder):
+    def __init__(
+        self,
+        model1_reader: MetricsReader,
+        model2_reader: MetricsReader,
+        config: Config,
+    ) -> None:
+        super().__init__(model1_reader, model2_reader, config)
+        self._renderer = DevRenderer(config)
+
+    @override
+    def build(self, output_path: str | Path, *, overwrite: bool = False) -> None:
+        path = Path(output_path)
+        self._check_output(path, overwrite)
+        self._renderer.render(
+            path,
+            self.model1_reader.read(),
+            self.model2_reader.read(),
+            self.model1_reader.file_path.name,
+            self.model2_reader.file_path.name,
+        )

@@ -10,7 +10,7 @@ from report_generator.app_config import CLASS_COL
 from report_generator.config import Config
 from report_generator.core.reader import MetricsReader
 from report_generator.core.writer import ExcelSheetWriter, write_comparison_legend
-from report_generator.reports.base import BaseReportBuilder, _active_sheet
+from report_generator.reports.base import BaseReportBuilder, TableRenderer, _active_sheet
 from report_generator.reports.business.utils import (
     add_goal_columns,
     build_comparison_color_fn,
@@ -25,7 +25,7 @@ from report_generator.reports.business.utils import (
 )
 
 
-class BusinessReportBuilder(BaseReportBuilder):
+class BusinessRenderer(TableRenderer):
     """Builds the business-oriented Excel report in its fixed-column layout.
 
     Sheet 1 — new model metrics: the fixed business columns (Russian headers,
@@ -39,13 +39,8 @@ class BusinessReportBuilder(BaseReportBuilder):
     column is shown. Every cell is a computed value.
     """
 
-    def __init__(
-        self,
-        model1_reader: MetricsReader,
-        model2_reader: MetricsReader,
-        config: Config,
-    ) -> None:
-        super().__init__(model1_reader, model2_reader, config)
+    def __init__(self, config: Config) -> None:
+        super().__init__(config)
 
         fmt = build_format_map(config)
         self._sheet_writer = ExcelSheetWriter(
@@ -72,13 +67,15 @@ class BusinessReportBuilder(BaseReportBuilder):
         return translate_columns(table, dict(biz.column_translations))
 
     @override
-    def build(self, output_path: str | Path, *, overwrite: bool = False) -> None:
-        output_path = Path(output_path)
-        self._check_output(output_path, overwrite)
+    def render(
+        self,
+        output_path: Path,
+        df1_raw: pd.DataFrame,
+        df2_raw: pd.DataFrame,
+        name1: str,
+        name2: str,
+    ) -> None:
         biz = self._config.business
-
-        df1_raw = self.model1_reader.read()
-        df2_raw = self.model2_reader.read()
 
         df1, df2, excluded = self._prepare(df1_raw, df2_raw)
 
@@ -107,12 +104,12 @@ class BusinessReportBuilder(BaseReportBuilder):
         self._sheet_writer.write(
             ws1,
             df1_display,
-            sheet_title=f'Метрики новой модели — {self.model1_reader.file_path.name}',
+            sheet_title=f'Метрики новой модели — {name1}',
         )
         self._sheet_writer.write(
             ws2,
             df2_display,
-            sheet_title=f'Метрики прод модели — {self.model2_reader.file_path.name}',
+            sheet_title=f'Метрики прод модели — {name2}',
         )
         last_row = self._diff_writer.write(
             ws3, df_diff_display, sheet_title='Сравнение (новая − прод)'
@@ -128,3 +125,26 @@ class BusinessReportBuilder(BaseReportBuilder):
         output_path.parent.mkdir(parents=True, exist_ok=True)
         wb.save(output_path)
         print(f'Business report saved → {output_path}')
+
+
+class BusinessReportBuilder(BaseReportBuilder):
+    def __init__(
+        self,
+        model1_reader: MetricsReader,
+        model2_reader: MetricsReader,
+        config: Config,
+    ) -> None:
+        super().__init__(model1_reader, model2_reader, config)
+        self._renderer = BusinessRenderer(config)
+
+    @override
+    def build(self, output_path: str | Path, *, overwrite: bool = False) -> None:
+        path = Path(output_path)
+        self._check_output(path, overwrite)
+        self._renderer.render(
+            path,
+            self.model1_reader.read(),
+            self.model2_reader.read(),
+            self.model1_reader.file_path.name,
+            self.model2_reader.file_path.name,
+        )

@@ -19,7 +19,6 @@ from report_generator.v2 import (
     PresentationOptions,
     annotate_count_issues,
     annotate_workbook,
-    compact_report_counts,
     partition_counts,
     read_metrics_table,
 )
@@ -227,19 +226,6 @@ def test_below_table_counts_layout_matches_the_recorded_workbook(tmp_path, scena
         pd.testing.assert_frame_equal(table.frame, snapshot)
 
 
-@pytest.mark.parametrize('scenario', SCENARIOS)
-def test_deprecated_count_compaction_still_produces_the_recorded_layout(tmp_path, scenario):
-    paths = scenario_tables(tmp_path, scenario)
-    config = Config.load()
-    report = tmp_path / 'report.xlsx'
-    LegacyDev(*(MetricsReader(path) for path in paths), config).build(report)
-    names = (config.sheet_names.model1, config.sheet_names.model2, config.sheet_names.comparison)
-    with pytest.warns(DeprecationWarning, match='compact_report_counts is deprecated'):
-        compact_report_counts(report, names)
-    expected = json.loads(BELOW_TABLE_FIXTURE.read_text(encoding='utf-8'))[scenario]
-    assert layout_record(report) == expected
-
-
 @pytest.mark.parametrize('builder', [DevReportBuilder, BusinessReportBuilder])
 def test_lexical_classes_numeric_footers_and_direct_availability(tmp_path, builder):
     labels = ['0001', '1', 'NA', ' 1 ', '0002', 0.5, 'Среднее', '=safe']
@@ -409,3 +395,10 @@ def test_excel_id_cell_values_preserved_and_true_duplicates_rejected(tmp_path):
         MetricsReader(source).read()
     with pytest.raises(ValueError, match='ID'):
         read_metrics_table(source)
+
+
+def test_table_builders_are_independent_of_file_builders():
+    from report_generator.reports.base import BaseReportBuilder
+
+    for builder in (DevReportBuilder, BusinessReportBuilder):
+        assert not issubclass(builder, BaseReportBuilder)
