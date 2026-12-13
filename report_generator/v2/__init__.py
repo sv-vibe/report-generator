@@ -1,4 +1,4 @@
-"""Additive structured reporting API; legacy modules remain supported unchanged."""
+"""Structured reporting over prepared tables with explicit layout selection."""
 
 from report_generator.core.counts import training_count
 from report_generator.v2._outputs import staged_outputs
@@ -13,7 +13,6 @@ from report_generator.v2.counts import (
     partition_counts,
 )
 from report_generator.v2.evaluation import write_candidate_workbook, write_evaluation_workbook
-from report_generator.v2.layout import compact_report_counts
 from report_generator.v2.metrics import MetricsTable, read_metrics_table
 from report_generator.v2.reports import (
     BusinessReportBuilder,
@@ -48,7 +47,6 @@ __all__ = [
     'annotate_workbook',
     'apply_training_counts',
     'build_report_pair',
-    'compact_report_counts',
     'original_workbook',
     'original_workbook_layers',
     'package_fingerprint',

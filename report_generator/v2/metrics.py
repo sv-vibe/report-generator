@@ -88,7 +88,10 @@ def read_metrics_table(
             keep_default_na=False,
         )
         if 'ID' in frame:
-            frame['ID'] = lexical['ID']
+            # Preserve text IDs. A wholly integral column should keep its numeric
+            # dtype so reindexing an absent class retains integer display formats.
+            ids = lexical['ID']
+            frame['ID'] = ids.infer_objects() if all(type(v) is int for v in ids) else ids
         labels = lexical.iloc[:, 0]
         for column in train_columns:
             raw = lexical[column]

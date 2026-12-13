@@ -138,7 +138,8 @@ class ExcelSheetWriter:
 
     def _write_rows(self, ws: Worksheet, df: pd.DataFrame, row_offset: int) -> None:
         col_names = list(df.columns)
-        for r_idx, (_, row) in enumerate(df.iterrows(), row_offset + 2):
+        for r_idx, values in enumerate(df.itertuples(index=False, name=None), row_offset + 2):
+            row = dict(zip(col_names, values, strict=True))
             is_mean = str(row.get(self._class_col, '')) == 'Среднее'
 
             for c_idx, col in enumerate(col_names, 1):

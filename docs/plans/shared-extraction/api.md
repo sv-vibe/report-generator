@@ -35,11 +35,11 @@ and number-format calculations remain shared with the legacy builders, and the l
 business builder writes the same layout.
 
 `build(path, overwrite=False)` preserves alias and replacement protection for both
-builders. `compact_report_counts(path, sheet_names)` is deprecated and emits a
-`DeprecationWarning`; it will be removed in the next breaking release. Build developer
-reports with `PresentationOptions(counts='below_table')`, which writes the same layout
-directly. The legacy helper `core.calculator.exclude_unmatched` is deprecated the same way:
-the builders keep unmatched classes as placeholder rows and do not call it.
+builders. Replace the removed `compact_report_counts` with
+`PresentationOptions(counts='below_table')` at build time. The removed
+`core.calculator.exclude_unmatched` filtered rows before comparison. Use
+the report builders for placeholders, or explicitly intersect class IDs
+when only common rows are desired.
 
 `write_comparison_workbook(rows, excluded, methodology, path)` is independent from
 those report builders. It consumes all canonical columns in

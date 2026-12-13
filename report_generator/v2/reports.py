@@ -13,12 +13,10 @@ from openpyxl.worksheet.worksheet import Worksheet
 from pandas.api.types import is_integer_dtype
 
 from report_generator.config import Config
-from report_generator.core.reader import MetricsReader
 from report_generator.core.writer import ExcelSheetWriter
-from report_generator.reports.business.builder import (
-    BusinessReportBuilder as LegacyBusinessReportBuilder,
-)
-from report_generator.reports.dev.builder import DevReportBuilder as LegacyDevReportBuilder
+from report_generator.reports.base import TableRenderer
+from report_generator.reports.business.builder import BusinessRenderer
+from report_generator.reports.dev.builder import DevRenderer
 from report_generator.v2._outputs import staged_outputs
 from report_generator.v2.counts import (
     PopulationEvidence,
@@ -57,23 +55,24 @@ class PresentationOptions:
         object.__setattr__(self, 'count_labels', dict(self.count_labels))
 
 
-class _TableReader(MetricsReader):
-    """Serve a supplied table where the legacy builders expect a workbook reader."""
-
-    def __init__(self, table: MetricsTable) -> None:
-        super().__init__(table.source_path or Path(table.source_name))
-        self.table = table
-
-    @override
-    def read(self) -> pd.DataFrame:
-        return self.table.frame.copy(deep=True)
-
-
 class _TableInputs:
     """Guard supplied tables' source workbooks; tables carry no reader paths."""
 
-    def _init_tables(self, model1: MetricsTable, model2: MetricsTable) -> None:
+    def __init__(self, model1: MetricsTable, model2: MetricsTable, renderer: TableRenderer) -> None:
+        self._renderer = renderer
         self._tables = (model1, model2)
+
+    def build(self, output_path: str | Path, *, overwrite: bool = False) -> None:
+        path = Path(output_path)
+        self._check_output(path, overwrite)
+        first, second = self._tables
+        self._renderer.render(
+            path,
+            first.frame.copy(deep=True),
+            second.frame.copy(deep=True),
+            (first.source_path or Path(first.source_name)).name,
+            (second.source_path or Path(second.source_name)).name,
+        )
 
     def _check_output(self, output_path: Path, overwrite: bool) -> None:
         for table in self._tables:
@@ -89,11 +88,13 @@ class _TableInputs:
             )
 
 
-class _StructuredPresentation(_TableInputs):
-    def _init_presentation(self, presentation: PresentationOptions) -> None:
+class _StructuredPresentation(DevRenderer):
+    def __init__(self, config: Config, presentation: PresentationOptions) -> None:
+        super().__init__(config)
         self._presentation = presentation
         self._pending_counts: dict[str, list[tuple[str, str]]] = {}
 
+    @override
     def _write_metrics(
         self, writer: ExcelSheetWriter, sheet: Worksheet, frame: pd.DataFrame, *, sheet_title: str
     ) -> int:
@@ -125,6 +126,7 @@ class _StructuredPresentation(_TableInputs):
         self._pending_counts[sheet.title] = counts
         return writer.write(sheet, frame.drop(columns=columns), sheet_title=sheet_title)
 
+    @override
     def _finish_metrics_sheet(self, sheet: Worksheet) -> None:
         counts = self._pending_counts.pop(sheet.title, [])
         if not counts:
@@ -147,7 +149,7 @@ class _StructuredPresentation(_TableInputs):
         sheet.column_dimensions['A'].width = max(sheet.column_dimensions['A'].width, 36)
 
 
-class DevReportBuilder(_StructuredPresentation, LegacyDevReportBuilder):
+class DevReportBuilder(_TableInputs):
     """Developer reporting over supplied exact-label tables; no file rereads."""
 
     def __init__(
@@ -158,12 +160,10 @@ class DevReportBuilder(_StructuredPresentation, LegacyDevReportBuilder):
         *,
         presentation: PresentationOptions,
     ) -> None:
-        self._init_tables(model1, model2)
-        self._init_presentation(presentation)
-        super().__init__(_TableReader(model1), _TableReader(model2), config)
+        super().__init__(model1, model2, _StructuredPresentation(config, presentation))
 
 
-class BusinessReportBuilder(_TableInputs, LegacyBusinessReportBuilder):
+class BusinessReportBuilder(_TableInputs):
     """Business reporting over supplied exact-label tables; no file rereads.
 
     The business workbook has one fixed-column layout and shows no availability
@@ -171,8 +171,7 @@ class BusinessReportBuilder(_TableInputs, LegacyBusinessReportBuilder):
     """
 
     def __init__(self, model1: MetricsTable, model2: MetricsTable, config: Config) -> None:
-        self._init_tables(model1, model2)
-        super().__init__(_TableReader(model1), _TableReader(model2), config)
+        super().__init__(model1, model2, BusinessRenderer(config))
 
 
 def _structured_detection_table(table: MetricsTable) -> MetricsTable:
