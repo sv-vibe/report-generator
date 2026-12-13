@@ -50,7 +50,8 @@ class TableRenderer(ABC):
             train_col = _find_train_col(raw)
             train_reasons = dict(zip(train[CLASS_COL], train[REASON_COL], strict=True))
             peer_classes = set(peer[CLASS_COL])
-            for row in raw.to_dict(orient='records'):
+            for values in raw.itertuples(index=False, name=None):
+                row = dict(zip(raw.columns, values, strict=True))
                 cls = row[CLASS_COL]
                 if cls in common:
                     continue
