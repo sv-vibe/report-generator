@@ -33,8 +33,5 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# coding agent
-agent.md
-
 # Project outputs
 *.xlsx
